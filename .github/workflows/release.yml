@@ -190,13 +190,12 @@ jobs:
         - Windows 10/11 (x64) or Linux (x64)
         - 4GB RAM minimum, 8GB recommended
         - 1GB free disk space
-        - NVIDIA GPU with CUDA 12.x (optional, for GPU training)
         
         ## Technical Details
         
         - Built with .NET 8.0 and ML.NET 4.0
         - Uses SDCA algorithm with regularization
-        - GPU acceleration support for training
+        - Training and inference run on CPU (no GPU support)
         - Cross-platform compatibility
         "@
         

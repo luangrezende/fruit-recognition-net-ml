@@ -66,8 +66,7 @@ public class TrainingService
                 return;
             }
 
-            _logger.LogInformation("Training ResNetV2101 model (GPU: {UseGpu}, Fallback: {Fallback})...", 
-                _modelConfig.UseGpu, _modelConfig.FallbackToCpu);
+            _logger.LogInformation("Training SDCA (CPU) model...");
             var (model, metrics) = await _modelTrainer.TrainModelAsync(trainingData, _modelConfig);
 
             _logger.LogInformation("Training completed! Time: {TrainingTime:F1}s", metrics.TrainingTimeSeconds);

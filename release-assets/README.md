@@ -34,13 +34,13 @@ models/          # Trained models (auto-created)
 
 Edit `appsettings.json` to customize:
 - Image resolution
-- GPU settings
+- Dataset and model paths (relative to the folder you run the executables from; the default `../../...` values target the source tree layout, so change them to `data/training`, `data/test` and `models/...` for this package)
 - Training parameters
 
 ## System Requirements
 - Windows 10/11 x64 or Linux x64
 - 4GB RAM minimum
-- NVIDIA GPU with CUDA 12.x (optional)
+- No GPU required (training and inference run on CPU)
 
 ## Support
 - Issues: https://github.com/luangrezende/fruit-recognition-net-ml/issues

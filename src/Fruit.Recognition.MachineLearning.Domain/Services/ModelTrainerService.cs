@@ -19,16 +19,9 @@ public class ModelTrainerService : IModelTrainerService
 
     public async Task<(ITransformer Model, ModelMetrics Metrics)> TrainModelAsync(FruitImageData[] trainingData, ModelConfiguration config)
     {
-        _logger.LogInformation("Initializing GPU-optimized image classification with {Count} samples", trainingData.Length);
+        _logger.LogInformation("Initializing CPU image classification (SDCA) with {Count} samples", trainingData.Length);
 
-        // Configure MLContext with GPU optimization hints
         var mlContext = new MLContext(config.Seed ?? Environment.ProcessorCount);
-
-        if (config.UseGpu && !config.FallbackToCpu)
-        {
-            _logger.LogInformation("GPU-optimized mode enabled (RTX 4090 detected)");
-            _logger.LogInformation("Using optimized batch processing for GPU architecture");
-        }
 
         var data = mlContext.Data.LoadFromEnumerable(trainingData);
         
@@ -69,14 +62,12 @@ public class ModelTrainerService : IModelTrainerService
         
         try
         {
-            // Force GPU-optimized execution
-            Environment.SetEnvironmentVariable("ML_USE_GPU", "1");
             Environment.SetEnvironmentVariable("OMP_NUM_THREADS", Environment.ProcessorCount.ToString());
             
             var trainedModel = pipeline.Fit(trainData);
             stopwatch.Stop();
 
-            _logger.LogInformation("GPU-optimized training completed successfully in {Seconds:F1} seconds", stopwatch.Elapsed.TotalSeconds);
+            _logger.LogInformation("CPU training completed successfully in {Seconds:F1} seconds", stopwatch.Elapsed.TotalSeconds);
             _logger.LogInformation("Average processing speed: {Speed:F1} images/second", trainingData.Length / stopwatch.Elapsed.TotalSeconds);
 
             // Avaliar também no conjunto de validação para detectar overfitting
@@ -97,20 +88,10 @@ public class ModelTrainerService : IModelTrainerService
 
             return await Task.FromResult((trainedModel, testMetrics));
         }
-        catch (Exception ex)
+        catch
         {
             stopwatch.Stop();
-            
-            if (config.UseGpu && !config.FallbackToCpu)
-            {
-                _logger.LogError("GPU-optimized training failed and CPU fallback is disabled: {Message}", ex.Message);
-                _logger.LogError("Performance may be degraded compared to true GPU acceleration");
-                throw new InvalidOperationException("GPU training failed and CPU fallback is disabled", ex);
-            }
-            else
-            {
-                throw;
-            }
+            throw;
         }
     }
 

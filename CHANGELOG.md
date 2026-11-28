@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- Documentation: correct earlier claims of GPU/CUDA acceleration. Training uses ML.NET `SdcaMaximumEntropy`, which runs on CPU only, and no GPU package is referenced. The 1.0.0 entries below that mention GPU/CUDA are kept as historical record and are inaccurate.
+- Removed hardcoded "RTX 4090 detected" and "ResNetV2101" log messages; training logs now say SDCA on CPU.
+- Removed the `ML_USE_GPU` environment variable assignment, which had no effect.
+- Configuration keys `UseGpu`, `DeviceId`, `FallbackToCpu`, `Architecture`, `UseTransferLearning`, `Epochs`, `BatchSize`, `LearningRate` and `ProcessorCount` are ignored by the code (documented in `docs/CONFIGURATION.md`).
+- `appsettings.json` paths use forward slashes and point at the repository-root `data/` and `models/` folders when run from the project directory; default model file renamed to `fruit-recognition-sdca.zip`.
+
 ### Added
 - CI/CD pipeline with GitHub Actions
 - Cross-platform builds (Windows, Linux)
