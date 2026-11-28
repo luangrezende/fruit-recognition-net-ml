@@ -4,6 +4,8 @@
 
 ### 1. Create Required Folders
 ```
+Training/        # Training app (run it from here)
+Testing/         # Inference app (run it from here)
 data/
 ├── training/    # Your training images
 │   ├── apple/   # Create folders for each fruit type
@@ -20,13 +22,15 @@ models/          # Trained models (auto-created)
 
 ### 3. Train Your Model
 ```bash
-# Double-click or run from command line
+# Double-click, or run from inside the Training folder
+cd Training
 ./Fruit.Recognition.MachineLearning.Training.exe
 ```
 
 ### 4. Test Predictions
 ```bash
-# Double-click or run from command line  
+# Double-click, or run from inside the Testing folder
+cd Testing
 ./Fruit.Recognition.MachineLearning.Testing.exe
 ```
 
@@ -34,7 +38,7 @@ models/          # Trained models (auto-created)
 
 Edit `appsettings.json` to customize:
 - Image resolution
-- Dataset and model paths (relative to the folder you run the executables from; the default `../../...` values target the source tree layout, so change them to `data/training`, `data/test` and `models/...` for this package)
+- Dataset and model paths: each app has its own `appsettings.json` in its folder (`Training/`, `Testing/`), and the paths are relative to the folder you run it from. The packaged defaults (`../data/...`, `../models/...`) point at the `data/` and `models/` folders next to `Training/` and `Testing/`
 - Training parameters
 
 ## System Requirements

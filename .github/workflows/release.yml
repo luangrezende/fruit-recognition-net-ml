@@ -103,8 +103,12 @@ jobs:
         New-Item -ItemType Directory -Path $winDir -Force
         
         # Copy Windows executables
-        Copy-Item "release/win-x64/Training/*" -Destination $winDir -Recurse
-        Copy-Item "release/win-x64/Testing/*" -Destination $winDir -Recurse
+        # Each app keeps its own folder and appsettings.json; paths point one level up
+        foreach ($app in @("Training", "Testing")) {
+          Copy-Item "release/win-x64/$app" -Destination "$winDir/$app" -Recurse
+          $cfg = "$winDir/$app/appsettings.json"
+          (Get-Content $cfg -Raw).Replace("../../", "../") | Set-Content $cfg -NoNewline
+        }
         
         # Copy template structure to Windows
         Copy-Item "release-assets/*" -Destination $winDir -Recurse
@@ -114,8 +118,12 @@ jobs:
         New-Item -ItemType Directory -Path $linuxDir -Force
         
         # Copy Linux executables
-        Copy-Item "release/linux-x64/Training/*" -Destination $linuxDir -Recurse
-        Copy-Item "release/linux-x64/Testing/*" -Destination $linuxDir -Recurse
+        # Each app keeps its own folder and appsettings.json; paths point one level up
+        foreach ($app in @("Training", "Testing")) {
+          Copy-Item "release/linux-x64/$app" -Destination "$linuxDir/$app" -Recurse
+          $cfg = "$linuxDir/$app/appsettings.json"
+          (Get-Content $cfg -Raw).Replace("../../", "../") | Set-Content $cfg -NoNewline
+        }
         
         # Copy template structure to Linux
         Copy-Item "release-assets/*" -Destination $linuxDir -Recurse
