@@ -1,85 +1,73 @@
-# Fruit Recognition ML
+# fruit-recognition-net-ml
 
-![Build](https://img.shields.io/github/actions/workflow/status/luangrezende/fruit-recognition-net-ml/ci-cd.yml)
-![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet)
-![ML.NET](https://img.shields.io/badge/ML.NET-4.0-FF6F00)
-![License](https://img.shields.io/badge/License-MIT-green)
+[![CI](https://github.com/luangrezende/fruit-recognition-net-ml/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/luangrezende/fruit-recognition-net-ml/actions/workflows/ci-cd.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/luangrezende/fruit-recognition-net-ml)](https://github.com/luangrezende/fruit-recognition-net-ml/releases/latest)
 
-A **CPU-based image classification system** built with **.NET 8 and ML.NET**, designed for **simple, reproducible training and inference** using structured datasets.
+Two .NET 8 console apps that train an image classifier with ML.NET from a folder of labeled images and then classify new images with the saved model. Training and inference run on CPU. Download Windows and Linux builds from the [latest release](https://github.com/luangrezende/fruit-recognition-net-ml/releases/latest).
 
-The project focuses on **performance, reproducibility, and clean separation between training and inference**, avoiding experimental abstractions and unnecessary framework complexity.
-
----
-
-## Overview
-
-This repository contains a complete pipeline for **image-based classification**, covering:
-- Dataset ingestion
-- Model training
-- Evaluation
-- Batch inference
-
-The solution is split into **independent executables** for training and testing, allowing deterministic runs and simplified deployment.
-
-The implementation targets **practical ML workloads** rather than academic experimentation.
-
----
-
-## Key Characteristics
-
-- CPU-only training and inference (no GPU or CUDA support)
-- ML.NET 4.0 with SDCA-based classification
-- Deterministic, repeatable runs via JSON configuration
-- No runtime dependencies beyond the generated binaries
-- Cross-platform .NET 8 code (Windows / Linux builds are produced by the release workflow)
-
----
-
-## Project Structure
-
-```
-fruit-recognition-net-ml/
-├── src/
-│   ├── Fruit.Recognition.MachineLearning.Domain/     # ML domain, services and data models
-│   ├── Fruit.Recognition.MachineLearning.Training/   # Training application
-│   └── Fruit.Recognition.MachineLearning.Testing/    # Inference application
-├── data/                                             # You create this (git-ignored)
-│   ├── training/<class>/                             # Training images, one folder per class
-│   └── test/                                         # Images to classify
-├── models/                                           # Trained model artifacts
-├── docs/CONFIGURATION.md                             # Configuration reference
-├── release-assets/                                   # Template files shipped in release packages
-└── .github/                                          # CI/CD workflows
+```mermaid
+flowchart LR
+    A[data/training/&lt;class&gt;/ images] --> B[Training app]
+    B --> C[Resize 64x64, extract RGB pixels,<br/>min-max normalize]
+    C --> D[SDCA maximum entropy<br/>multiclass trainer]
+    D --> E[Validation and test metrics]
+    D --> F[(models/fruit-recognition-sdca.zip)]
+    F --> G[Testing app]
+    H[data/test/ images] --> G
+    G --> I[Label and confidence per image]
 ```
 
----
+## What it does
 
-## Getting the Dataset
+- Trains a multiclass classifier where each subfolder of the dataset folder is one class and the folder name is the label.
+- Resizes images (64x64 by default), uses the normalized RGB pixels as features, and trains ML.NET `SdcaMaximumEntropy` with L1 0.1, L2 0.2 and 100 iterations.
+- Splits the data into train, validation and test sets (defaults 50%, 20%, 30%), logs validation and test accuracy and log loss, and saves the model as a zip file.
+- Classifies one image, or every image under a folder, and logs the predicted label with its confidence.
 
-No dataset is included or referenced by this repository. Supply your own images:
+It does not use transfer learning or a pretrained network: the features are raw pixels.
 
-- Put training images in `data/training/<class>/` (for example `data/training/apple/`, `data/training/banana/`).
-- Put images to classify in `data/test/`.
-- Supported formats: `.jpg`, `.jpeg`, `.png`, `.bmp`, `.gif`, `.tiff`, `.tif`, `.webp`.
+## Quick start
 
----
+Requirements: .NET 8 SDK, and your own labeled images. No dataset is included.
 
-## Dataset Model
+```bash
+git clone https://github.com/luangrezende/fruit-recognition-net-ml.git
+cd fruit-recognition-net-ml
+# put training images in data/training/<class>/ (for example data/training/apple/)
+# put images to classify in data/test/
+cd src/Fruit.Recognition.MachineLearning.Training
+dotnet run
+cd ../Fruit.Recognition.MachineLearning.Testing
+dotnet run
+```
 
-- Images are loaded recursively from directories
-- Folder names define class labels
-- Each immediate subfolder of the dataset path is one class (images may be nested deeper inside it)
-- Multiple image formats supported
+Run each app from its own project directory: `appsettings.json` and the relative paths are resolved from the current working directory. Both apps wait for a key press before exiting.
 
-This allows the same pipeline to be reused for **custom classification problems** without code changes.
+To skip the SDK, download a package from the [releases page](https://github.com/luangrezende/fruit-recognition-net-ml/releases/latest) (`fruit-recognition-windows-complete.zip` or `fruit-recognition-linux-complete.tar.gz`). The package layout (`Training/`, `Testing/`, `data/`, `models/`) is described in [release-assets/README.md](release-assets/README.md); the latest release, v1.0.2, predates the packaging fix on `main`, so its layout may differ.
 
----
+## Usage
+
+Training reads the dataset, validates it, trains, prints metrics and saves the model. Optional arguments override the configured paths:
+
+```bash
+dotnet run -- <datasetPath> <modelPath>
+```
+
+Testing loads the model and classifies images. With an image path it classifies only that image; otherwise it scans `TestImagesPath` recursively.
+
+```bash
+dotnet run -- <modelPath> [imagePath]
+```
+
+Image formats:
+
+- Training reads `.jpg`, `.jpeg`, `.png`, `.bmp`, `.gif`, `.tiff`, `.tif` and `.webp`, searched recursively inside each class folder.
+- The batch scan in the Testing app reads only `.jpg`, `.jpeg`, `.png` and `.bmp`.
 
 ## Configuration
 
-Runtime behavior is driven by `appsettings.json` in each application project. See [docs/CONFIGURATION.md](docs/CONFIGURATION.md) for every key, including the ones the code currently ignores.
-
-### Training Configuration (Example)
+Each app reads its own `appsettings.json` from the working directory (the file is required) and accepts command-line overrides such as `--PathConfiguration:DatasetPath=...`. Defaults:
 
 ```json
 {
@@ -98,85 +86,37 @@ Runtime behavior is driven by `appsettings.json` in each application project. Se
 }
 ```
 
-The shipped `appsettings.json` also lists `Epochs`, `BatchSize`, `LearningRate`, `Architecture`, `UseTransferLearning`, `UseGpu`, `DeviceId` and `FallbackToCpu`; the code ignores them. The SDCA trainer is configured in `ModelTrainerService` (L1 0.1, L2 0.2, 100 iterations).
+The Training `appsettings.json` also lists `Epochs`, `BatchSize`, `LearningRate`, `Architecture`, `UseTransferLearning`, `UseGpu`, `DeviceId` and `FallbackToCpu`. The code ignores them. See [docs/CONFIGURATION.md](docs/CONFIGURATION.md) for every key.
 
----
+## Project structure
 
-## Usage
-
-Both applications load `appsettings.json` from the **current working directory** and resolve relative paths from it, so run them from their project directory. With the default configuration, `../../data` and `../../models` then point at the repository root.
-
-### Training
-
-```bash
-cd src/Fruit.Recognition.MachineLearning.Training
-dotnet run
+```
+src/
+  Fruit.Recognition.MachineLearning.Domain/     data loading, training, prediction services and models
+  Fruit.Recognition.MachineLearning.Training/   training app
+  Fruit.Recognition.MachineLearning.Testing/    inference app
+docs/CONFIGURATION.md                           configuration reference
+release-assets/                                 template folders copied into release packages
+.github/workflows/                              CI and release workflows
 ```
 
-Optional arguments override the configured paths: `dotnet run -- <datasetPath> <modelPath>`.
+`data/` and the trained model files are git-ignored.
 
-This process:
-- Validates and scans the dataset
-- Trains an SDCA multiclass classifier on CPU
-- Outputs validation and test metrics
-- Persists the trained model
+## What it does not do
 
----
+- No GPU or CUDA support, and no transfer learning. Earlier entries in the [CHANGELOG](CHANGELOG.md) that mention GPU are marked there as inaccurate.
+- No accuracy or speed figures are published for it. Metrics depend on your dataset and hardware; the Training app prints them after each run.
+- No automated tests: the CI workflow restores and builds the solution only.
 
-### Inference
+## Development
 
 ```bash
-cd src/Fruit.Recognition.MachineLearning.Testing
-dotnet run
+cd src
+dotnet build Fruit.Recognition.MachineLearning.sln --configuration Release
 ```
 
-Optional arguments: `dotnet run -- <modelPath> [imagePath]`. With an image path, only that image is classified; otherwise every image under `TestImagesPath` is.
-
-This process:
-- Loads a trained model
-- Runs predictions on the test images
-- Outputs classification results with confidence scores
-
----
-
-## Performance (Reference Figures)
-
-| Metric | Value |
-|------|------|
-| Accuracy | ~95% |
-| Training time | ~12s |
-| Inference throughput | ~390 images/sec |
-| Dataset size | ~4.6k images |
-
-These figures were recorded by the author on earlier runs and were not re-measured for this update. Training runs on CPU, so results vary with hardware, dataset quality and configuration.
-
----
-
-## Build & CI
-
-The repository uses **GitHub Actions** for:
-- Continuous integration
-- Cross-platform builds
-- Release packaging
-
-Releases are versioned via Git tags.
-
----
-
-## Scope and Intent
-
-This project is not intended as:
-- A general-purpose AutoML framework
-- A deep learning research platform
-- A plug-and-play production ML service
-
-It is intended as:
-- A small ML.NET reference
-- A reproducible training/inference pipeline
-- A practical example of CPU-based image classification with ML.NET
-
----
+Pushing a tag like `v1.0.3` runs the release workflow, which builds self-contained win-x64 and linux-x64 packages and attaches them to a GitHub release.
 
 ## License
 
-MIT License.
+MIT, see [LICENSE](LICENSE).
